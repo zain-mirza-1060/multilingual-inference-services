@@ -1,0 +1,43 @@
+services:
+  translation-api:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      - DEVICE=auto
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=compute,utility
+      - MAX_REQUESTS_PER_MINUTE=300
+      - CACHE_MAX_SIZE=2000
+      - REQUEST_TIMEOUT=30
+      - MAX_QUEUE_SIZE=100
+      - CIRCUIT_BREAKER_THRESHOLD=10
+      - CIRCUIT_BREAKER_TIMEOUT=60
+    runtime: nvidia
+    gpus: all
+    mem_limit: 8g
+    mem_reservation: 6g
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+          memory: 6G
+        limits:
+          memory: 8G
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/languages"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 90s
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+    sysctls:
+      - net.core.somaxconn=65535
+      - net.ipv4.tcp_max_syn_backlog=65535
