@@ -1,0 +1,24 @@
+# GPU-optimized requirements
+fastapi>=0.104.0,<1.0.0
+uvicorn[standard]>=0.24.0,<1.0.0
+pydantic>=2.5.0,<3.0.0
+
+# PyTorch with CUDA support (installed separately in Dockerfile)
+# torch>=2.1.0
+# torchvision>=0.16.0
+# torchaudio>=2.1.0
+
+# Transformers and ML libraries
+transformers>=4.36.0,<5.0.0
+accelerate>=0.25.0,<1.0.0
+tokenizers>=0.15.0,<1.0.0
+vllm>=0.4.0,<0.5.0
+sentencepiece>=0.1.99  # Required for model compatibility
+
+# Language detection
+fasttext-wheel>=0.9.2,<1.0.0
+numpy<2.0.0  # Required for FastText compatibility
+
+# Optional optimizations for GPU
+# flash-attn>=2.3.0,<3.0.0  # Uncomment if you want flash attention
+# bitsandbytes>=0.41.0,<1.0.0  # Uncomment for quantization support
