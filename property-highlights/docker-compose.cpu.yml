@@ -1,0 +1,26 @@
+services:
+  highlights-service:
+    build:
+      context: .
+      dockerfile: Dockerfile.cpu
+    ports:
+      - "8011:8011"
+    environment:
+      - PYTHONPATH=/app
+      - HIGHLIGHTS_DEVICE=cpu
+      # CPU stability defaults for local testing
+      - HIGHLIGHTS_MAX_CONCURRENT=1
+      - HIGHLIGHTS_REQUEST_TIMEOUT=120
+      - HIGHLIGHTS_MAX_INPUT_TOKENS=768
+      - HIGHLIGHTS_MAX_NEW_TOKENS=96
+      - HIGHLIGHTS_MIN_NEW_TOKENS=20
+    mem_limit: 10g
+    mem_reservation: 8g
+    restart: unless-stopped
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8011"]
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8011/v1/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 180s
