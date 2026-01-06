@@ -1,0 +1,32 @@
+FROM python:3.11-slim
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1
+
+WORKDIR /app
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    wget \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY requirements.cpu.txt ./requirements.cpu.txt
+RUN pip install --no-cache-dir --upgrade pip && \
+    pip install --no-cache-dir -r requirements.cpu.txt
+
+COPY app ./app
+RUN mkdir -p /app/models
+
+# Download and cache the 0.5B model (matches GPU default)
+ARG HIGHLIGHTS_MODEL_ID=Qwen/Qwen2.5-0.5B-Instruct
+RUN python -c "from huggingface_hub import snapshot_download; model_id='${HIGHLIGHTS_MODEL_ID}'; print(f'Downloading {model_id}...'); snapshot_download(repo_id=model_id, local_dir='/app/models/highlights-model', local_dir_use_symlinks=False); print('Model cached successfully!')"
+
+ENV HIGHLIGHTS_MODEL_NAME=${HIGHLIGHTS_MODEL_ID}
+ENV HIGHLIGHTS_MODEL_PATH=/app/models/highlights-model
+ENV HIGHLIGHTS_DEVICE=cpu
+
+EXPOSE 8011
+
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8011"]

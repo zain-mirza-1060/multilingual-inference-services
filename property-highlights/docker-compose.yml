@@ -1,0 +1,39 @@
+services:
+  highlights-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8011:8011"
+    environment:
+      - PYTHONPATH=/app
+      # Shared-GPU stable profile for T4: lower budget + shorter context + eager mode.
+      - HIGHLIGHTS_GPU_MEMORY_UTILIZATION=${HIGHLIGHTS_GPU_MEMORY_UTILIZATION:-0.15}
+      - HIGHLIGHTS_MAX_MODEL_LEN=${HIGHLIGHTS_MAX_MODEL_LEN:-4096}
+      - HIGHLIGHTS_ENFORCE_EAGER=${HIGHLIGHTS_ENFORCE_EAGER:-true}
+      - HIGHLIGHTS_MODEL_NAME=${HIGHLIGHTS_MODEL_NAME:-Qwen/Qwen2.5-0.5B-Instruct}
+      - HIGHLIGHTS_MODEL_PATH=${HIGHLIGHTS_MODEL_PATH:-/app/models/highlights-model}
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=compute,utility
+    runtime: nvidia
+    gpus: all
+    mem_limit: 4g
+    mem_reservation: 2g
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+          memory: 2G
+        limits:
+          memory: 4G
+    restart: unless-stopped
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8011"]
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8011/v1/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
